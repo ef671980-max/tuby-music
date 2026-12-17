@@ -163,6 +163,9 @@ footer span{color:#168BFF}
 </section>
 
 <section id="downloadsSection" class="hidden">
+ <button class="secondary-button" id="backCatalog">
+  ← Voltar ao catálogo
+ </button>
  <div class="section-title">
   <h2>⬇ Os meus downloads</h2>
   <span id="downloadTotal">0 MÚSICAS</span>
@@ -363,7 +366,8 @@ function voltarCatalogo(){
 
 document.getElementById("downloadsNav")
  .addEventListener("click",abrirDownloads);
-
+document.getElementById("backCatalog")
+ .addEventListener("click",voltarCatalogo);
 document.getElementById("clearDownloads")
  .addEventListener("click",()=>{
   if(confirm("Queres apagar todo o histórico de downloads?")){
