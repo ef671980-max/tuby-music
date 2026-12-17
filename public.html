@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080B12">
+<title>TUBY MUSIC | Música sem limites</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#080B12;color:#fff;font-family:Arial,sans-serif}
+header{min-height:70px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#101725;border-bottom:1px solid #1d2d46}
+.logo{font-size:22px;font-weight:bold;letter-spacing:1px;white-space:nowrap}
+.logo span{color:#168BFF}
+.header-actions{display:flex;align-items:center;gap:9px}
+.menu{color:#168BFF;font-size:23px}
+.nav-button{background:#168BFF;color:white;border:0;border-radius:8px;padding:10px 12px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.container{padding:22px 16px 100px;max-width:1000px;margin:auto}
+.hero{background:linear-gradient(135deg,#102D53,#080B12 75%);border:1px solid #174b85;border-radius:18px;padding:27px 20px;margin-bottom:22px}
+.hero h1{font-size:30px;line-height:1.2;margin-bottom:12px}
+.hero h1 span{color:#168BFF}
+.hero p{color:#B5C6DA;font-size:14px;line-height:1.6}
+.search{display:flex;background:#151F2E;border:1px solid #263B57;border-radius:10px;margin:20px 0 28px;overflow:hidden}
+.search input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:white;padding:14px;font-size:14px}
+.search button{background:#168BFF;color:white;border:none;padding:0 16px;font-weight:bold}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px;gap:10px}
+.section-title h2{font-size:19px}
+.section-title span{color:#168BFF;font-size:12px}
+.categories{display:flex;gap:10px;overflow-x:auto;margin-bottom:30px;padding-bottom:5px;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+.category{white-space:nowrap;padding:10px 17px;border-radius:20px;background:#151F2E;color:#B5C6DA;border:1px solid #263B57;font-size:13px;cursor:pointer}
+.category.active{background:#168BFF;color:white;border-color:#168BFF}
+.music-list{display:grid;grid-template-columns:1fr;gap:12px}
+.music-card{display:flex;align-items:flex-start;gap:13px;padding:13px;background:#101725;border:1px solid #1d2d46;border-radius:13px}
+.music-cover{width:65px;height:65px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:10px;background:linear-gradient(135deg,#124c8a,#080B12);font-size:25px;overflow:hidden}
+.music-cover img{width:100%;height:100%;object-fit:cover}
+.music-info{flex:1;min-width:0}
+.music-info h3{font-size:14px;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-info p{font-size:12px;color:#8293A9;margin-bottom:5px}
+.music-info small{color:#168BFF;font-size:11px}
+.music-info audio{display:block;width:100%;height:35px;margin-top:10px}
+.music-stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;color:#9aacc3;font-size:11px}
+.music-stats span{white-space:nowrap}
+.music-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.download-button{display:inline-block;background:#168BFF;color:white;text-decoration:none;padding:9px 12px;border-radius:7px;font-size:12px;font-weight:bold;border:0;cursor:pointer}
+.download-button:disabled{opacity:.6;cursor:wait}
+.secondary-button{background:#1b2a40;color:#dceaff;border:1px solid #304765;padding:8px 11px;border-radius:7px;font-size:12px;cursor:pointer}
+.download-item{display:flex;align-items:center;gap:12px;padding:14px;background:#101725;border:1px solid #1d2d46;border-radius:12px;margin-bottom:10px}
+.download-icon{width:45px;height:45px;flex-shrink:0;border-radius:10px;background:#102D53;display:flex;align-items:center;justify-content:center;font-size:22px}
+.download-details{flex:1;min-width:0}
+.download-details h3{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:5px}
+.download-details p{font-size:11px;color:#8293A9;line-height:1.5}
+.download-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.download-empty{background:#101725;border:1px dashed #263B57;border-radius:14px;text-align:center;padding:30px 15px;color:#8293A9}
+.download-empty strong{display:block;color:white;margin:10px 0 7px}
+.download-empty p{font-size:13px;line-height:1.5}
+.empty{background:#101725;border:1px dashed #263B57;border-radius:14px;text-align:center;padding:30px 15px;margin-bottom:25px}
+.empty .music-icon{font-size:36px;margin-bottom:12px}
+.empty h3{margin-bottom:8px}
+.empty p{color:#8293A9;font-size:13px;line-height:1.5}
+#result-count{color:#8293A9;font-size:12px;margin:-5px 0 15px}
+#message{font-size:13px;color:#168BFF;margin-bottom:15px;line-height:1.5}
+.download-note{font-size:11px;color:#8293A9;line-height:1.5;margin:-7px 0 15px}
+.hidden{display:none!important}
+footer{text-align:center;color:#718096;padding:25px 10px;font-size:12px;border-top:1px solid #1d2d46}
+footer span{color:#168BFF}
+@media(min-width:700px){
+ .hero{padding:45px}
+ .hero h1{font-size:42px}
+ .music-list{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">TUBY <span>MUSIC</span></div>
+ <div class="header-actions">
+  <button class="nav-button" id="downloadsNav">⬇ Downloads <span id="downloadBadge">0</span></button>
+  <div class="menu">♫</div>
+ </div>
+</header>
+
+<main class="container">
+
+<section class="hero" id="homeSection">
+ <h1>A tua música,<br><span>sem limites.</span></h1>
+ <p>Descobre novos artistas, ouve as tuas músicas favoritas e faz downloads autorizados.</p>
+</section>
+
+<div class="search" id="searchBox">
+ <input id="searchInput" type="search" placeholder="Pesquisar músicas ou artistas...">
+ <button id="searchButton">⌕</button>
+</div>
+
+<section id="genresSection">
+ <div class="section-title">
+  <h2>Explorar géneros</h2><span>FILTRAR</span>
+ </div>
+ <div class="categories" id="categories">
+  <button class="category active" data-genre="Todos">Todos</button>
+  <button class="category" data-genre="Rap">Rap</button>
+  <button class="category" data-genre="Trap">Trap</button>
+  <button class="category" data-genre="Hip-Hop">Hip-Hop</button>
+  <button class="category" data-genre="R&B">R&B</button>
+  <button class="category" data-genre="Afrobeat">Afrobeat</button>
+  <button class="category" data-genre="Afropop">Afropop</button>
+  <button class="category" data-genre="Amapiano">Amapiano</button>
+  <button class="category" data-genre="Kizomba">Kizomba</button>
+  <button class="category" data-genre="Semba">Semba</button>
+  <button class="category" data-genre="Kuduro">Kuduro</button>
+  <button class="category" data-genre="Gospel">Gospel</button>
+  <button class="category" data-genre="Zouk">Zouk</button>
+  <button class="category" data-genre="Reggae">Reggae</button>
+  <button class="category" data-genre="Dancehall">Dancehall</button>
+  <button class="category" data-genre="Pop">Pop</button>
+  <button class="category" data-genre="K-pop">K-pop</button>
+  <button class="category" data-genre="J-pop">J-pop</button>
+  <button class="category" data-genre="J-Rock">J-Rock</button>
+  <button class="category" data-genre="Rock">Rock</button>
+  <button class="category" data-genre="Metal">Metal</button>
+  <button class="category" data-genre="Alternative">Alternative</button>
+  <button class="category" data-genre="Indie">Indie</button>
+  <button class="category" data-genre="Sertanejo">Sertanejo</button>
+  <button class="category" data-genre="Funk Brasileiro">Funk Brasileiro</button>
+  <button class="category" data-genre="MPB">MPB</button>
+  <button class="category" data-genre="Forró">Forró</button>
+  <button class="category" data-genre="Country">Country</button>
+  <button class="category" data-genre="Jazz">Jazz</button>
+  <button class="category" data-genre="Blues">Blues</button>
+  <button class="category" data-genre="Classical">Classical</button>
+  <button class="category" data-genre="Electronic">Electronic</button>
+  <button class="category" data-genre="House">House</button>
+  <button class="category" data-genre="Techno">Techno</button>
+  <button class="category" data-genre="Drill">Drill</button>
+  <button class="category" data-genre="Lo-fi">Lo-fi</button>
+  <button class="category" data-genre="Acoustic">Acoustic</button>
+  <button class="category" data-genre="Música Latina">Música Latina</button>
+  <button class="category" data-genre="Merengue">Merengue</button>
+  <button class="category" data-genre="Salsa">Salsa</button>
+ </div>
+</section>
+
+<section id="featuredSection">
+ <div class="section-title">
+  <h2>⭐ Músicas em destaque</h2><span>TOP 2</span>
+ </div>
+ <div class="music-list" id="featuredList"></div>
+</section>
+
+<section id="searchSection" class="hidden" style="margin-top:30px">
+ <div class="section-title">
+  <h2>🔎 Resultados da pesquisa</h2><span>CATÁLOGO</span>
+ </div>
+ <div id="result-count"></div>
+ <div class="music-list" id="musicList"></div>
+ <div class="empty hidden" id="noResults">
+  <div class="music-icon">🎵</div>
+  <h3>Nenhuma música encontrada</h3>
+  <p>Tenta outra pesquisa ou escolhe outro género musical.</p>
+ </div>
+</section>
+
+<section id="downloadsSection" class="hidden">
+ <div class="section-title">
+  <h2>⬇ Os meus downloads</h2>
+  <span id="downloadTotal">0 MÚSICAS</span>
+ </div>
+ <p class="download-note">Aqui aparecem as músicas cuja descarga foi iniciada neste dispositivo.</p>
+ <div id="downloadsList"></div>
+ <button class="secondary-button hidden" id="clearDownloads">Limpar histórico</button>
+</section>
+
+<div id="message">A carregar músicas...</div>
+</main>
+
+<footer>© 2026 <span>TUBY MUSIC</span> · Todos os direitos reservados.</footer>
+<script>
+const SUPABASE_URL="https://lxixbnpwyvmqzkdbnskk.supabase.co";
+const SUPABASE_KEY="sb_publishable_VhReQayuYsU9Woz5kYrOaA_7PoJsBZu";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const BUCKET="musicas";
+const STORAGE_KEY="tuby_music_download_history";
+
+let musicas=[];
+let generoAtual="Todos";
+
+const searchInput=document.getElementById("searchInput");
+const musicList=document.getElementById("musicList");
+const featuredList=document.getElementById("featuredList");
+const resultCount=document.getElementById("result-count");
+const noResults=document.getElementById("noResults");
+const message=document.getElementById("message");
+const searchSection=document.getElementById("searchSection");
+const downloadsSection=document.getElementById("downloadsSection");
+const downloadsList=document.getElementById("downloadsList");
+
+const formatarNumero=numero=>
+ new Intl.NumberFormat("pt-AO").format(Number(numero)||0);
+
+/* HISTÓRICO LOCAL */
+function obterHistorico(){
+ try{
+  return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+ }catch(erro){
+  console.error("Erro ao ler histórico:",erro);
+  return [];
+ }
+}
+
+function guardarHistorico(historico){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(historico));
+  atualizarDownloads();
+ }catch(erro){
+  console.error("Erro ao guardar histórico:",erro);
+  alert("Não foi possível guardar o histórico neste navegador.");
+ }
+}
+
+/* ADICIONAR AO HISTÓRICO */
+function adicionarAoHistorico(musica){
+ const historico=obterHistorico();
+
+ const item={
+  id:String(musica.id),
+  titulo:musica.titulo||"Sem título",
+  artista:musica.artista||"Artista desconhecido",
+  nome_download:musica.nome_download||"musica.mp3",
+  created_at:new Date().toISOString()
+ };
+
+ const atualizado=[
+  item,
+  ...historico.filter(m=>m.id!==item.id)
+ ];
+
+ guardarHistorico(atualizado);
+}
+
+/* REMOVER UM ITEM */
+function removerDoHistorico(id){
+ const atualizado=obterHistorico().filter(item=>item.id!==String(id));
+ guardarHistorico(atualizado);
+}
+
+/* ATUALIZAR BLOCO DE DOWNLOADS */
+function atualizarDownloads(){
+ const historico=obterHistorico();
+
+ document.getElementById("downloadBadge").textContent=historico.length;
+ document.getElementById("downloadTotal").textContent=
+  historico.length+" MÚSICAS";
+
+ downloadsList.innerHTML="";
+
+ if(historico.length===0){
+  downloadsList.innerHTML=`
+   <div class="download-empty">
+    <div style="font-size:38px">🎧</div>
+    <strong>Ainda não tens downloads</strong>
+    <p>Quando iniciares a descarga de uma música, ela aparecerá aqui.</p>
+   </div>`;
+  document.getElementById("clearDownloads").classList.add("hidden");
+  return;
+ }
+
+ document.getElementById("clearDownloads").classList.remove("hidden");
+
+ historico.forEach(item=>{
+  const data=new Date(item.created_at);
+  const dataTexto=isNaN(data.getTime())
+   ?"Data indisponível"
+   :data.toLocaleString("pt-AO");
+
+  const linha=document.createElement("article");
+  linha.className="download-item";
+
+  const icone=document.createElement("div");
+  icone.className="download-icon";
+  icone.textContent="🎵";
+
+  const detalhes=document.createElement("div");
+  detalhes.className="download-details";
+
+  const titulo=document.createElement("h3");
+  titulo.textContent=item.titulo;
+
+  const artista=document.createElement("p");
+  artista.textContent=item.artista;
+
+  const dataEl=document.createElement("p");
+  dataEl.textContent="Pedido de descarga: "+dataTexto;
+
+  const estado=document.createElement("p");
+  estado.textContent="✓ Descarga iniciada";
+  estado.style.color="#168BFF";
+
+  const acoes=document.createElement("div");
+  acoes.className="download-actions";
+
+  const repetir=document.createElement("button");
+  repetir.className="download-button";
+  repetir.textContent="⬇ Baixar novamente";
+
+  repetir.addEventListener("click",()=>{
+   const musica=musicas.find(m=>String(m.id)===item.id);
+
+   if(musica){
+    descarregarMusica(musica,repetir);
+   }else{
+    alert("Esta música já não está disponível no catálogo.");
+   }
+  });
+
+  const remover=document.createElement("button");
+  remover.className="secondary-button";
+  remover.textContent="Remover";
+
+  remover.addEventListener("click",()=>{
+   removerDoHistorico(item.id);
+  });
+
+  acoes.append(repetir,remover);
+  detalhes.append(titulo,artista,dataEl,estado,acoes);
+  linha.append(icone,detalhes);
+
+  downloadsList.appendChild(linha);
+ });
+}
+
+/* MOSTRAR BLOCO DE DOWNLOADS */
+function abrirDownloads(){
+ document.getElementById("homeSection").classList.add("hidden");
+ document.getElementById("searchBox").classList.add("hidden");
+ document.getElementById("genresSection").classList.add("hidden");
+ document.getElementById("featuredSection").classList.add("hidden");
+ searchSection.classList.add("hidden");
+ message.classList.add("hidden");
+
+ downloadsSection.classList.remove("hidden");
+ atualizarDownloads();
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* VOLTAR AO CATÁLOGO */
+function voltarCatalogo(){
+ downloadsSection.classList.add("hidden");
+
+ document.getElementById("homeSection").classList.remove("hidden");
+ document.getElementById("searchBox").classList.remove("hidden");
+ document.getElementById("genresSection").classList.remove("hidden");
+ document.getElementById("featuredSection").classList.remove("hidden");
+ message.classList.remove("hidden");
+
+ pesquisar();
+
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.getElementById("downloadsNav")
+ .addEventListener("click",abrirDownloads);
+
+document.getElementById("clearDownloads")
+ .addEventListener("click",()=>{
+  if(confirm("Queres apagar todo o histórico de downloads?")){
+   guardarHistorico([]);
+  }
+});
+
+/* NOME DO FICHEIRO */
+function criarNomeDownload(musica){
+ const titulo=musica.titulo||"Musica";
+ const artista=musica.artista||"Artista";
+ let extensao="mp3";
+
+ const caminho=musica.download_url||musica.audio_url||"";
+ const limpo=caminho.split("?")[0];
+ const partes=limpo.split(".");
+ const ultimaParte=partes[partes.length-1];
+
+ if(ultimaParte&&/^[a-zA-Z0-9]{2,5}$/.test(ultimaParte)){
+  extensao=ultimaParte.toLowerCase();
+ }
+
+ const nome=(titulo+" - "+artista)
+  .normalize("NFC")
+  .replace(/[<>:"/\\|?*\u0000-\u001F]/g,"")
+  .replace(/\s+/g," ")
+  .trim();
+
+ return nome+"."+extensao;
+}
+
+/* OBTER URL ASSINADO */
+async function obterUrl(arquivo,nomeDownload=null){
+ if(!arquivo)return "";
+
+ if(arquivo.startsWith("http://")||arquivo.startsWith("https://")){
+  return arquivo;
+ }
+
+ const opcoes=nomeDownload?{download:nomeDownload}:{};
+
+ const {data,error}=await db.storage
+  .from(BUCKET)
+  .createSignedUrl(arquivo,3600,opcoes);
+
+ if(error){
+  console.error("Erro ao obter ficheiro:",error);
+  return "";
+ }
+
+ return data.signedUrl;
+}
+
+/* DESCARREGAR MÚSICA */
+async function descarregarMusica(musica,botao){
+ const arquivo=musica.download_url||musica.audio_url;
+
+ if(!arquivo){
+  alert("Não existe um ficheiro associado a esta música.");
+  return;
+ }
+
+ const textoOriginal=botao.textContent;
+ botao.disabled=true;
+ botao.textContent="A preparar...";
+
+ try{
+  /* Criar URL nova para evitar links expirados */
+  const url=await obterUrl(arquivo,musica.nome_download);
+
+  if(!url){
+   throw new Error("Não foi possível criar o link de descarga.");
+  }
+
+  const resposta=await fetch(url);
+
+  if(!resposta.ok){
+   throw new Error("Erro do servidor: "+resposta.status);
+  }
+
+  const blob=await resposta.blob();
+
+  if(!blob.size){
+   throw new Error("O ficheiro recebido está vazio.");
+  }
+
+  const urlLocal=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+
+  link.href=urlLocal;
+  link.download=musica.nome_download||"musica.mp3";
+  link.style.display="none";
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(urlLocal),60000);
+
+  /* Guardar o pedido no histórico */
+  adicionarAoHistorico(musica);
+
+  botao.textContent="✓ Pedido iniciado";
+  registarDownload(musica.id,botao);
+
+  setTimeout(()=>{
+   botao.textContent=textoOriginal;
+   botao.disabled=false;
+  },2500);
+
+ }catch(erro){
+  console.error("Erro na descarga:",erro);
+
+  botao.disabled=false;
+  botao.textContent=textoOriginal;
+
+  alert("A descarga falhou.\n\n"+erro.message);
+ }
+}
+</script>
+<script>
+/* REGISTAR REPRODUÇÃO */
+async function registarReproducao(id,elemento){
+ const {error}=await db.rpc("tuby_registar_reproducao",{
+  p_musica_id:id
+ });
+
+ if(error){
+  console.error("Erro ao registar reprodução:",error);
+  return;
+ }
+
+ const musica=musicas.find(m=>String(m.id)===String(id));
+
+ if(musica){
+  musica.reproducoes=(Number(musica.reproducoes)||0)+1;
+
+  const info=elemento.closest(".music-info");
+  const contador=info?.querySelector(".play-count");
+
+  if(contador){
+   contador.textContent=
+    "▶ "+formatarNumero(musica.reproducoes)+" reproduções";
+  }
+ }
+}
+
+/* REGISTAR DOWNLOAD */
+async function registarDownload(id,elemento){
+ const {error}=await db.rpc("tuby_registar_download",{
+  p_musica_id:id
+ });
+
+ if(error){
+  console.error("Erro ao registar download:",error);
+  return;
+ }
+
+ const musica=musicas.find(m=>String(m.id)===String(id));
+
+ if(musica){
+  musica.downloads=(Number(musica.downloads)||0)+1;
+
+  const info=elemento.closest(".music-info");
+  const contador=info?.querySelector(".download-count");
+
+  if(contador){
+   contador.textContent=
+    "⬇ "+formatarNumero(musica.downloads)+" downloads";
+  }
+ }
+}
+
+/* CARREGAR MÚSICAS APROVADAS */
+async function carregarMusicas(){
+ message.textContent="A carregar músicas...";
+ featuredList.innerHTML="";
+ musicList.innerHTML="";
+
+ const {data,error}=await db
+  .from("musicas")
+  .select("id,titulo,artista,genero,descricao,capa_url,audio_url,download_url,created_at,reproducoes,downloads")
+  .eq("status","aprovada")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  console.error(error);
+  message.textContent="Não foi possível carregar as músicas. Verifica a ligação ao Supabase.";
+  return;
+ }
+
+ musicas=await Promise.all((data||[]).map(async musica=>{
+  const nomeDownload=criarNomeDownload(musica);
+
+  return{
+   ...musica,
+   capa_final:await obterUrl(musica.capa_url),
+   audio_final:await obterUrl(musica.audio_url),
+   download_final:await obterUrl(
+    musica.download_url||musica.audio_url,
+    nomeDownload
+   ),
+   nome_download:nomeDownload
+  };
+ }));
+
+ message.textContent="";
+ atualizarDownloads();
+ pesquisar();
+}
+
+/* MOSTRAR DESTAQUES */
+function mostrarDestaques(){
+ featuredList.innerHTML="";
+
+ musicas.slice(0,2).forEach(musica=>{
+  featuredList.appendChild(criarCartaoMusica(musica));
+ });
+}
+
+/* CRIAR CARTÃO DE MÚSICA */
+function criarCartaoMusica(musica){
+ const card=document.createElement("article");
+ card.className="music-card";
+
+ const capa=document.createElement("div");
+ capa.className="music-cover";
+
+ if(musica.capa_final){
+  const imagem=document.createElement("img");
+  imagem.src=musica.capa_final;
+  imagem.alt="Capa de "+musica.titulo;
+  capa.appendChild(imagem);
+ }else{
+  capa.textContent="🎵";
+ }
+
+ const info=document.createElement("div");
+ info.className="music-info";
+
+ const titulo=document.createElement("h3");
+ titulo.textContent=musica.titulo||"Sem título";
+
+ const artista=document.createElement("p");
+ artista.textContent=musica.artista||"Artista desconhecido";
+
+ const genero=document.createElement("small");
+ genero.textContent=musica.genero||"Sem género";
+
+ info.append(titulo,artista,genero);
+
+ const stats=document.createElement("div");
+ stats.className="music-stats";
+
+ const playCount=document.createElement("span");
+ playCount.className="play-count";
+ playCount.textContent=
+  "▶ "+formatarNumero(musica.reproducoes)+" reproduções";
+
+ const downloadCount=document.createElement("span");
+ downloadCount.className="download-count";
+ downloadCount.textContent=
+  "⬇ "+formatarNumero(musica.downloads)+" downloads";
+
+ stats.append(playCount,downloadCount);
+ info.appendChild(stats);
+
+ /* LEITOR DE ÁUDIO */
+ if(musica.audio_final){
+  const audio=document.createElement("audio");
+  audio.controls=true;
+  audio.preload="none";
+  audio.src=musica.audio_final;
+  audio.style.width="100%";
+  audio.dataset.contada="false";
+
+  audio.addEventListener("play",()=>{
+   if(audio.dataset.contada==="false"){
+    audio.dataset.contada="true";
+    registarReproducao(musica.id,audio);
+   }
+  });
+
+  audio.addEventListener("ended",()=>{
+   audio.dataset.contada="false";
+  });
+
+  info.appendChild(audio);
+ }
+
+ /* BOTÃO DE DOWNLOAD */
+ if(musica.download_url||musica.audio_url){
+  const actions=document.createElement("div");
+  actions.className="music-actions";
+
+  const download=document.createElement("button");
+  download.type="button";
+  download.className="download-button";
+  download.textContent="⬇ Baixar música";
+
+  download.addEventListener("click",()=>{
+   descarregarMusica(musica,download);
+  });
+
+  actions.appendChild(download);
+  info.appendChild(actions);
+ }
+
+ card.append(capa,info);
+ return card;
+}
+
+/* PESQUISAR NO CATÁLOGO */
+function pesquisar(){
+ const termo=searchInput.value.trim().toLocaleLowerCase();
+
+ mostrarDestaques();
+
+ const estaPesquisando=
+  termo.length>0||generoAtual!=="Todos";
+
+ searchSection.classList.toggle("hidden",!estaPesquisando);
+
+ if(!estaPesquisando){
+  musicList.innerHTML="";
+  noResults.classList.add("hidden");
+  resultCount.textContent="";
+  return;
+ }
+
+ const resultados=musicas.filter(musica=>{
+  const titulo=(musica.titulo||"").toLocaleLowerCase();
+  const artista=(musica.artista||"").toLocaleLowerCase();
+  const genero=(musica.genero||"").toLocaleLowerCase();
+  const descricao=(musica.descricao||"").toLocaleLowerCase();
+
+  const correspondeTexto=
+   titulo.includes(termo)||
+   artista.includes(termo)||
+   genero.includes(termo)||
+   descricao.includes(termo);
+
+  const correspondeGenero=
+   generoAtual==="Todos"||musica.genero===generoAtual;
+
+  return correspondeTexto&&correspondeGenero;
+ });
+
+ musicList.innerHTML="";
+
+ resultados.forEach(musica=>{
+  musicList.appendChild(criarCartaoMusica(musica));
+ });
+
+ resultCount.textContent=
+  resultados.length+" músicas encontradas";
+
+ noResults.classList.toggle("hidden",resultados.length>0);
+}
+
+/* PESQUISA */
+document.getElementById("searchButton")
+ .addEventListener("click",pesquisar);
+
+searchInput.addEventListener("input",pesquisar);
+
+/* FILTRO DE GÉNEROS */
+document.getElementById("categories")
+ .addEventListener("click",event=>{
+  const botao=event.target.closest(".category");
+  if(!botao)return;
+
+  document.querySelectorAll(".category")
+   .forEach(item=>item.classList.remove("active"));
+
+  botao.classList.add("active");
+  generoAtual=botao.dataset.genre;
+
+  pesquisar();
+});
+
+/* INICIAR SITE */
+atualizarDownloads();
+carregarMusicas();
+</script>
+
+</body>
+</html>
