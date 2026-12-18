@@ -1,0 +1,556 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080B12">
+<title>TUBY MUSIC | Administração</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080B12;color:#fff;font-family:Arial,sans-serif}
+header{background:#071A35;padding:20px;text-align:center;border-bottom:2px solid #168BFF}
+header h1{margin:0;color:#168BFF}
+header p{color:#aaa;margin:7px 0 0}
+main{max-width:1000px;margin:auto;padding:18px}
+.panel{background:#101827;border:1px solid #24344b;border-radius:13px;padding:18px;margin-bottom:18px}
+h2{font-size:19px;margin-top:0}
+input,select,textarea{width:100%;padding:13px;margin:7px 0 14px;background:#080F1C;color:white;border:1px solid #30445f;border-radius:8px;font-size:15px}
+input[type=file]{padding:10px}
+label{font-size:14px;color:#cbd5e1}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer;margin:4px}
+button:disabled{opacity:.6;cursor:not-allowed}
+.primary{background:#168BFF;color:white}
+.approve{background:#16834b;color:white}
+.reject{background:#b52d3c;color:white}
+.delete{background:#39465a;color:white}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.tabs button{background:#1b293d;color:white}
+.tabs button.active{background:#168BFF}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#080F1C;padding:13px;border-radius:9px;text-align:center}
+.stat strong{display:block;font-size:23px;color:#168BFF}
+.music{border-top:1px solid #26364b;padding:15px 0}
+.music h3{margin:0 0 6px}
+.muted{color:#9caabd;font-size:13px}
+.status{color:#ffbd52;font-weight:bold}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+.hidden{display:none!important}
+#message,#loginMessage,#uploadMessage{padding:10px;border-radius:8px;margin:10px 0;display:none}
+.success{background:#123d2b;color:#8ff0b5}
+.error{background:#4a1c25;color:#ffb2bd}
+#dashboard{display:none}
+.rank-item{padding:10px 0;border-top:1px solid #26364b;display:flex;justify-content:space-between;gap:10px}
+.rank-item span:last-child{color:#168BFF;font-weight:bold;white-space:nowrap}
+@media(max-width:500px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ main{padding:12px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🎵 TUBY MUSIC</h1>
+<p>Painel de administração</p>
+</header>
+
+<main>
+
+<section class="panel" id="login">
+<h2>Entrar na administração</h2>
+<label>Email</label>
+<input id="email" type="email" placeholder="Email de administrador">
+<label>Palavra-passe</label>
+<input id="password" type="password" placeholder="Palavra-passe">
+<button class="primary" style="width:100%" onclick="entrar()">Entrar</button>
+<div id="loginMessage"></div>
+</section>
+
+<section id="dashboard">
+
+<div class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+<h2>Visão geral</h2>
+<button class="delete" onclick="sair()">Terminar sessão</button>
+</div>
+
+<div class="stats">
+<div class="stat"><strong id="total">0</strong><span>Total</span></div>
+<div class="stat"><strong id="pending">0</strong><span>Pendentes</span></div>
+<div class="stat"><strong id="approved">0</strong><span>Aprovadas</span></div>
+<div class="stat"><strong id="rejected">0</strong><span>Rejeitadas</span></div>
+<div class="stat"><strong id="totalPlays">0</strong><span>Reproduções</span></div>
+<div class="stat"><strong id="totalDownloads">0</strong><span>Downloads</span></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>📤 Publicar música</h2>
+<p class="muted">As músicas enviadas ficam pendentes até serem aprovadas.</p>
+
+<label>Título da música</label>
+<input id="titulo" type="text" placeholder="Ex.: Minha nova música">
+
+<label>Nome do artista</label>
+<input id="artista" type="text" placeholder="Nome do artista">
+
+<label>Género musical</label>
+<select id="genero">
+<option value="">Selecionar género</option>
+<option>Rap</option><option>Trap</option><option>Hip-Hop</option>
+<option>R&B</option><option>Afrobeat</option><option>Afropop</option>
+<option>Amapiano</option><option>Kizomba</option><option>Semba</option>
+<option>Kuduro</option><option>Gospel</option><option>Zouk</option>
+<option>Reggae</option><option>Dancehall</option><option>Pop</option>
+<option>K-pop</option><option>J-pop</option><option>J-Rock</option>
+<option>Rock</option><option>Metal</option><option>Alternative</option>
+<option>Indie</option><option>Sertanejo</option><option>Funk Brasileiro</option>
+<option>MPB</option><option>Forró</option><option>Country</option>
+<option>Jazz</option><option>Blues</option><option>Classical</option>
+<option>Electronic</option><option>House</option><option>Techno</option>
+<option>Drill</option><option>Lo-fi</option><option>Acoustic</option>
+<option>Música Latina</option><option>Merengue</option><option>Salsa</option>
+</select>
+
+<label>Descrição (opcional)</label>
+<textarea id="descricao" rows="3" placeholder="Informações sobre a música"></textarea>
+
+<label>Capa da música (opcional)</label>
+<input id="capa" type="file" accept="image/*">
+<p class="muted">Podes enviar a música com capa ou sem capa. Se não selecionares uma imagem, será apresentada uma nota musical no site.</p>
+
+<label>Ficheiro de áudio</label>
+<input id="audio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg">
+
+<button class="primary" id="uploadButton" style="width:100%" onclick="publicar()">Enviar para aprovação</button>
+<div id="uploadMessage"></div>
+</div>
+
+<div class="panel">
+<h2>📊 Músicas mais populares</h2>
+<h3>🔥 Mais reproduzidas</h3>
+<div id="topPlays"><p class="muted">A carregar...</p></div>
+<h3 style="margin-top:22px">⬇️ Mais descarregadas</h3>
+<div id="topDownloads"><p class="muted">A carregar...</p></div>
+</div>
+
+<div class="panel">
+<h2>🎧 Gestão de músicas</h2>
+<div class="tabs">
+<button class="active" onclick="mudarFiltro('pendente',this)">Pendentes</button>
+<button onclick="mudarFiltro('aprovada',this)">Aprovadas</button>
+<button onclick="mudarFiltro('rejeitada',this)">Rejeitadas</button>
+<button onclick="mudarFiltro('todas',this)">Todas</button>
+</div>
+<div id="musicList">A carregar músicas...</div>
+</div>
+
+</section>
+</main>
+
+
+<script>
+const SUPABASE_URL = "https://lxixbnpwyvmqzkdbnskk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_VhReQayuYsU9Woz5kYrOaA_7PoJsBZu";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let utilizador = null;
+let filtroAtual = "pendente";
+let musicas = [];
+
+function mensagem(id,texto,tipo){
+ const el=document.getElementById(id);
+ el.textContent=texto;
+ el.className=tipo;
+ el.style.display="block";
+}
+
+async function entrar(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const btn=document.querySelector("#login button");
+
+ if(!email || !password){
+  mensagem("loginMessage","Preenche o email e a palavra-passe.","error");
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent="A entrar...";
+
+ const {error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  mensagem("loginMessage","Erro ao entrar: "+error.message,"error");
+  btn.disabled=false;
+  btn.textContent="Entrar";
+  return;
+ }
+
+ await verificarAdmin();
+ btn.disabled=false;
+ btn.textContent="Entrar";
+}
+
+async function verificarAdmin(){
+ const {data:{user},error}=await db.auth.getUser();
+
+ if(error || !user){
+  document.getElementById("login").style.display="block";
+  document.getElementById("dashboard").style.display="none";
+  return;
+ }
+
+ const {data:admin,error:adminError}=await db.rpc("tuby_is_admin");
+
+ if(adminError || admin!==true){
+  await db.auth.signOut();
+  mensagem("loginMessage","Esta conta não tem autorização de administrador.","error");
+  return;
+ }
+
+ utilizador=user;
+ document.getElementById("login").style.display="none";
+ document.getElementById("dashboard").style.display="block";
+ await carregarMusicas();
+}
+
+async function sair(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+function mudarFiltro(filtro,botao){
+ filtroAtual=filtro;
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ botao.classList.add("active");
+ mostrarMusicas();
+}
+
+function nomeFicheiro(nome){
+ return nome.replace(/[^a-zA-Z0-9._-]/g,"_");
+}
+
+async function publicar(){
+ const titulo=document.getElementById("titulo").value.trim();
+ const artista=document.getElementById("artista").value.trim();
+ const genero=document.getElementById("genero").value;
+ const descricao=document.getElementById("descricao").value.trim();
+ const capa=document.getElementById("capa").files[0];
+ const audio=document.getElementById("audio").files[0];
+ const btn=document.getElementById("uploadButton");
+
+ if(!titulo || !artista || !genero || !audio){
+  mensagem("uploadMessage","Preenche o título, artista, género e seleciona o áudio.","error");
+  return;
+ }
+
+ if(capa && !capa.type.startsWith("image/")){
+  mensagem("uploadMessage","O ficheiro da capa deve ser uma imagem.","error");
+  return;
+ }
+
+ if(!audio.type.startsWith("audio/") && !/\.(mp3|m4a|wav|ogg)$/i.test(audio.name)){
+  mensagem("uploadMessage","Seleciona um ficheiro de áudio válido.","error");
+  return;
+ }
+
+ if(capa && capa.size>5*1024*1024){
+  mensagem("uploadMessage","A capa não pode ultrapassar 5 MB.","error");
+  return;
+ }
+
+ if(audio.size>50*1024*1024){
+  mensagem("uploadMessage","O áudio não pode ultrapassar 50 MB.","error");
+  return;
+ }
+
+ btn.disabled=true;
+ btn.textContent="A enviar ficheiros...";
+
+ let audioPath=null;
+ let capaPath=null;
+
+ try{
+  const uid=utilizador.id;
+  const identificador=(crypto.randomUUID ? crypto.randomUUID() : Date.now()+"_"+Math.random().toString(36).slice(2));
+
+  const extensaoAudio=audio.name.split(".").pop().toLowerCase();
+
+  audioPath=uid+"/"+identificador+"."+nomeFicheiro(extensaoAudio);
+
+  const {error:audioError}=await db.storage.from("musicas").upload(audioPath,audio,{
+   cacheControl:"3600",
+   upsert:false,
+   contentType:audio.type || "audio/mpeg"
+  });
+
+  if(audioError) throw new Error("Erro no envio do áudio: "+audioError.message);
+
+  // A capa só é enviada quando o administrador seleciona uma imagem.
+  if(capa){
+   const extensaoCapa=capa.name.split(".").pop().toLowerCase();
+
+   capaPath=uid+"/capas/"+identificador+"."+nomeFicheiro(extensaoCapa);
+
+   const {error:capaError}=await db.storage.from("musicas").upload(capaPath,capa,{
+    cacheControl:"3600",
+    upsert:false,
+    contentType:capa.type
+   });
+
+   if(capaError) throw new Error("Erro no envio da capa: "+capaError.message);
+  }
+
+  const {error:insertError}=await db.from("musicas").insert({
+   user_id:uid,
+   titulo:titulo,
+   artista:artista,
+   genero:genero,
+   descricao:descricao || null,
+   audio_url:audioPath,
+   capa_url:capaPath,
+   download_url:audioPath,
+   status:"pendente"
+  });
+
+  if(insertError) throw new Error("Erro ao registar a música: "+insertError.message);
+
+  mensagem("uploadMessage","Música enviada com sucesso! Está pendente de aprovação.","success");
+
+  document.getElementById("titulo").value="";
+  document.getElementById("artista").value="";
+  document.getElementById("genero").value="";
+  document.getElementById("descricao").value="";
+  document.getElementById("capa").value="";
+  document.getElementById("audio").value="";
+
+  await carregarMusicas();
+
+ }catch(error){
+  if(audioPath) await db.storage.from("musicas").remove([audioPath]);
+  if(capaPath) await db.storage.from("musicas").remove([capaPath]);
+  mensagem("uploadMessage",error.message,"error");
+ }
+
+ btn.disabled=false;
+ btn.textContent="Enviar para aprovação";
+}
+
+async function carregarMusicas(){
+ document.getElementById("musicList").textContent="A carregar músicas...";
+
+ const {data,error}=await db.from("musicas")
+  .select("*")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  document.getElementById("musicList").textContent="Erro ao carregar: "+error.message;
+  return;
+ }
+
+ musicas=data || [];
+
+ const totalPlays=musicas.reduce((soma,m)=>soma+Number(m.reproducoes || 0),0);
+ const totalDownloads=musicas.reduce((soma,m)=>soma+Number(m.downloads || 0),0);
+
+ document.getElementById("total").textContent=musicas.length;
+ document.getElementById("pending").textContent=musicas.filter(m=>m.status==="pendente").length;
+ document.getElementById("approved").textContent=musicas.filter(m=>m.status==="aprovada").length;
+ document.getElementById("rejected").textContent=musicas.filter(m=>m.status==="rejeitada").length;
+ document.getElementById("totalPlays").textContent=totalPlays.toLocaleString("pt-PT");
+ document.getElementById("totalDownloads").textContent=totalDownloads.toLocaleString("pt-PT");
+
+ mostrarRankings();
+ mostrarMusicas();
+}
+
+</script>
+
+<script>
+function mostrarRankings(){
+ const maisTocadas=[...musicas]
+  .sort((a,b)=>Number(b.reproducoes || 0)-Number(a.reproducoes || 0))
+  .filter(m=>Number(m.reproducoes || 0)>0)
+  .slice(0,10);
+
+ const maisDescarregadas=[...musicas]
+  .sort((a,b)=>Number(b.downloads || 0)-Number(a.downloads || 0))
+  .filter(m=>Number(m.downloads || 0)>0)
+  .slice(0,10);
+
+ const plays=document.getElementById("topPlays");
+ const downloads=document.getElementById("topDownloads");
+
+ plays.innerHTML="";
+ downloads.innerHTML="";
+
+ if(!maisTocadas.length){
+  plays.innerHTML='<p class="muted">Ainda não existem reproduções.</p>';
+ }else{
+  maisTocadas.forEach((m,i)=>{
+   const linha=document.createElement("div");
+   linha.className="rank-item";
+
+   const nome=document.createElement("span");
+   nome.textContent=(i+1)+". "+m.titulo+" · "+m.artista;
+
+   const numero=document.createElement("span");
+   numero.textContent=Number(m.reproducoes || 0).toLocaleString("pt-PT")+" ▶";
+
+   linha.appendChild(nome);
+   linha.appendChild(numero);
+   plays.appendChild(linha);
+  });
+ }
+
+ if(!maisDescarregadas.length){
+  downloads.innerHTML='<p class="muted">Ainda não existem downloads.</p>';
+ }else{
+  maisDescarregadas.forEach((m,i)=>{
+   const linha=document.createElement("div");
+   linha.className="rank-item";
+
+   const nome=document.createElement("span");
+   nome.textContent=(i+1)+". "+m.titulo+" · "+m.artista;
+
+   const numero=document.createElement("span");
+   numero.textContent=Number(m.downloads || 0).toLocaleString("pt-PT")+" ⬇";
+
+   linha.appendChild(nome);
+   linha.appendChild(numero);
+   downloads.appendChild(linha);
+  });
+ }
+}
+
+function mostrarMusicas(){
+ const lista=document.getElementById("musicList");
+ const filtradas=filtroAtual==="todas"
+  ? musicas
+  : musicas.filter(m=>m.status===filtroAtual);
+
+ if(!filtradas.length){
+  lista.innerHTML='<p class="muted">Nenhuma música nesta categoria.</p>';
+  return;
+ }
+
+ lista.innerHTML="";
+
+ filtradas.forEach(m=>{
+  const item=document.createElement("div");
+  item.className="music";
+
+  const titulo=document.createElement("h3");
+  titulo.textContent=m.titulo || "Sem título";
+
+  const artista=document.createElement("p");
+  artista.className="muted";
+  artista.textContent=(m.artista || "Artista desconhecido")+" · "+(m.genero || "Sem género");
+
+  const estado=document.createElement("p");
+  estado.className="status";
+  estado.textContent="Estado: "+m.status;
+
+  const contadores=document.createElement("p");
+  contadores.className="muted";
+  contadores.textContent=
+   "▶ "+Number(m.reproducoes || 0).toLocaleString("pt-PT")+
+   " reproduções · ⬇ "+
+   Number(m.downloads || 0).toLocaleString("pt-PT")+" downloads";
+
+  const botoes=document.createElement("div");
+  botoes.className="actions";
+
+  if(m.status!=="aprovada"){
+   const aprovar=document.createElement("button");
+   aprovar.className="approve";
+   aprovar.textContent="Aprovar";
+   aprovar.onclick=()=>alterarEstado(m.id,"aprovada");
+   botoes.appendChild(aprovar);
+  }
+
+  if(m.status!=="rejeitada"){
+   const rejeitar=document.createElement("button");
+   rejeitar.className="reject";
+   rejeitar.textContent="Rejeitar";
+   rejeitar.onclick=()=>alterarEstado(m.id,"rejeitada");
+   botoes.appendChild(rejeitar);
+  }
+
+  const apagar=document.createElement("button");
+  apagar.className="delete";
+  apagar.textContent="Eliminar";
+  apagar.onclick=()=>eliminarMusica(m);
+  botoes.appendChild(apagar);
+
+  item.appendChild(titulo);
+  item.appendChild(artista);
+
+  if(m.descricao){
+   const desc=document.createElement("p");
+   desc.className="muted";
+   desc.textContent=m.descricao;
+   item.appendChild(desc);
+  }
+
+  item.appendChild(estado);
+  item.appendChild(contadores);
+  item.appendChild(botoes);
+  lista.appendChild(item);
+ });
+}
+
+async function alterarEstado(id,estado){
+ const {error}=await db.from("musicas")
+  .update({status:estado})
+  .eq("id",id);
+
+ if(error){
+  alert("Não foi possível atualizar: "+error.message);
+  return;
+ }
+
+ await carregarMusicas();
+}
+
+async function eliminarMusica(m){
+ if(!confirm("Tens a certeza de que queres eliminar esta música?")) return;
+
+ const {error}=await db.from("musicas").delete().eq("id",m.id);
+
+ if(error){
+  alert("Erro ao eliminar: "+error.message);
+  return;
+ }
+
+ const ficheiros=[m.audio_url,m.capa_url].filter(Boolean);
+
+ if(ficheiros.length){
+  const {error:storageError}=await db.storage.from("musicas").remove(ficheiros);
+
+  if(storageError){
+   console.warn("A música foi eliminada da tabela, mas alguns ficheiros ficaram no Storage:",storageError.message);
+  }
+ }
+
+ await carregarMusicas();
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){
+  document.getElementById("login").style.display="block";
+  document.getElementById("dashboard").style.display="none";
+ }
+});
+
+verificarAdmin();
+</script>
+
+</body>
+</html>
